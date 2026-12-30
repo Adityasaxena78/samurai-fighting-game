@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827">
+<title>Samurai Fighting</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:system-ui,Arial;overflow:hidden;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:linear-gradient(#172b45 0%,#344b5d 55%,#182b27 56%,#0e1917 100%)}
+.hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.panel{background:#07111dcc;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;font-weight:700;text-shadow:0 2px 4px #000}
+.bar{height:9px;width:130px;background:#4b1d24;border-radius:8px;margin-top:5px;overflow:hidden}.fill{height:100%;background:#e94b4b;width:100%}
+#msg{position:fixed;top:72px;left:0;right:0;text-align:center;font-weight:800;text-shadow:0 3px 6px #000;font-size:18px}
+.controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px}
+.pad{display:flex;gap:10px}.btn{width:66px;height:66px;border-radius:50%;border:2px solid #ffffff88;background:#101827cc;color:white;font-size:24px;font-weight:900;box-shadow:0 5px 14px #0008;touch-action:none}
+.btn:active{background:#a83c2f}.attack{width:76px;height:76px;background:#8f2e25dd}.special{background:#b07819dd;width:64px;height:64px;font-size:15px}
+#start{position:fixed;inset:0;background:#08111ddd;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+.card{max-width:360px;background:#182638;border:1px solid #ffffff33;border-radius:20px;padding:25px;box-shadow:0 15px 50px #0009}
+h1{margin:0 0 8px;color:#f7c66a}p{color:#d4dce6;line-height:1.5}.go{border:0;border-radius:12px;background:#d44c32;color:#fff;font-size:18px;font-weight:800;padding:13px 28px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><div class="panel">⚔️ SAMURAI FIGHTING<div>PLAYER <div class="bar"><div id="hp" class="fill"></div></div></div></div><div class="panel" id="score">LEVEL 1 · SCORE 0</div></div>
+<div id="msg">SHADOW WARRIOR APPROACHING</div>
+<div class="controls">
+ <div class="pad"><button class="btn" id="left">◀</button><button class="btn" id="right">▶</button></div>
+ <div class="pad"><button class="btn special" id="special">KI<br>BLAST</button><button class="btn attack" id="attack">⚔</button></div>
+</div>
+<div id="start"><div class="card"><h1>⚔ SAMURAI FIGHTING</h1><p>मोबाइल पर अपना समुराई योद्धा चलाएँ। दुश्मन के पास जाकर ⚔ दबाएँ और KI BLAST से खास हमला करें।</p><p><b>कंट्रोल:</b> ◀ ▶ चलना · ⚔ तलवार हमला · KI BLAST स्पेशल अटैक</p><button class="go" id="play">BATTLE START</button></div></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,ground,player,enemy,score=0,level=1,keys={},running=false,msgT=0;
+function resize(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;ground=H*.72}
+onresize=resize;resize();
+function reset(){player={x:W*.25,y:ground,hp:100,flash:0,atk:0,face:1};enemy={x:W*.75,y:ground,hp:100,flash:0,atk:0};}
+reset();
+function bind(id,key){let b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();keys[key]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=e=>{keys[key]=false}}
+bind('left','left');bind('right','right');bind('attack','attack');bind('special','special');
+document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';running=true;reset();loop()};
+function fighter(x,y,color,face,flash){ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.globalAlpha=1;
+ctx.fillStyle=flash?'#fff':color;ctx.beginPath();ctx.arc(0,-72,19,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#171923';ctx.fillRect(-19,-91,38,9);ctx.fillRect(-9,-101,20,10);
+ctx.fillStyle=flash?'#fff':color;ctx.fillRect(-18,-53,36,48);
+ctx.strokeStyle='#151922';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(-18,0);ctx.moveTo(10,-8);ctx.lineTo(20,0);ctx.stroke();
+ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-14,-43);ctx.lineTo(-29,-20);ctx.moveTo(14,-43);ctx.lineTo(28,-30);ctx.stroke();
+ctx.strokeStyle='#dce6ef';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(27,-30);ctx.lineTo(65,-75);ctx.stroke();ctx.strokeStyle='#b77b36';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(22,-35);ctx.lineTo(33,-25);ctx.stroke();
+ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);
+ // moon and distant silhouettes
+ ctx.fillStyle='#f0d9a0';ctx.beginPath();ctx.arc(W*.8,H*.18,34*devicePixelRatio,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#16232b';for(let i=0;i<8;i++){let x=i*W/7;ctx.beginPath();ctx.moveTo(x,ground);ctx.lineTo(x+35*devicePixelRatio,ground-150*devicePixelRatio);ctx.lineTo(x+80*devicePixelRatio,ground);ctx.fill()}
+ ctx.fillStyle='#243b31';ctx.fillRect(0,ground,W,H-ground);
+ ctx.strokeStyle='#48604b';ctx.lineWidth=2;for(let i=0;i<18;i++){ctx.beginPath();ctx.moveTo(i*W/17,ground);ctx.lineTo(i*W/17+20,ground+35);ctx.stroke()}
+ fighter(player.x,player.y,'#b23b2d',player.face,player.flash>0);fighter(enemy.x,enemy.y,'#343e55',-1,enemy.flash>0);
+ if(player.atk>0){ctx.strokeStyle='#fff1b5';ctx.lineWidth=8;ctx.beginPath();ctx.arc(player.x+player.face*35,ground-55,55,-.8,.8);ctx.stroke()}
+}
+function hit(){if(Math.abs(player.x-enemy.x)<145*devicePixelRatio){enemy.hp-=keys.special?35:18;enemy.flash=8;enemy.x+=player.face*22*devicePixelRatio;if(enemy.hp<=0){score+=100;level++;enemy.hp=100;enemy.x=W*.78;document.getElementById('msg').textContent='VICTORY! NEXT WARRIOR';msgT=100}}}
+let tick=0;
+function loop(){if(!running)return;tick++;
+if(keys.left){player.x-=4*devicePixelRatio;player.face=-1}if(keys.right){player.x+=4*devicePixelRatio;player.face=1}
+player.x=Math.max(40,W-40,player.x); // corrected below
+player.x=Math.max(40*devicePixelRatio,Math.min(W-40*devicePixelRatio,player.x));
+if(keys.attack&&tick%14===0){player.atk=8;hit()}if(keys.special&&tick%40===0){player.atk=12;hit()}
+if(Math.abs(enemy.x-player.x)>90*devicePixelRatio)enemy.x+=(player.x>enemy.x?1:-1)*1.1*devicePixelRatio;
+if(tick%95===0&&Math.abs(enemy.x-player.x)<125*devicePixelRatio){player.hp-=8;player.flash=7;document.getElementById('msg').textContent='ENEMY STRIKE!';msgT=40}
+if(player.flash>0)player.flash--;if(enemy.flash>0)enemy.flash--;if(player.atk>0)player.atk--;
+if(msgT>0)msgT--;else document.getElementById('msg').textContent='DEFEAT THE SHADOW WARRIOR';
+if(player.hp<=0){player.hp=100;score=0;level=1;reset();document.getElementById('msg').textContent='TRY AGAIN!'}
+document.getElementById('hp').style.width=player.hp+'%';document.getElementById('score').textContent='LEVEL '+level+' · SCORE '+score;
+draw();requestAnimationFrame(loop)}
+</script>
+</body></html>
